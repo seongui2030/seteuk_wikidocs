@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+~$*
+# 학생 자료가 실수로 들어오지 않게
+*.zip
+*.7z
+*.hwp
+*.hwpx
+*.xlsx
+*.xls
+*.csv
