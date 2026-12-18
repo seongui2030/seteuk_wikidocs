@@ -3,8 +3,9 @@
     python tools/check_publish.py
     python tools/check_publish.py --extra 〈Space 아이디〉 --extra 〈학교 이름〉   # 더 숨길 글자
 
-/book-publish 스킬이 쓰는 도구입니다. 표준 라이브러리만 씁니다. 1권·2권 저장소에 같은 파일을 둡니다.
+/book-publish 스킬이 쓰는 도구입니다. 표준 라이브러리만 씁니다. 1권·2권 저장소의 같은 파일에 S6 을 더했습니다(세특 비서).
   S1 비밀 키·토큰 모양(abcdef…·xxxx·0000 같은 예시 값은 제외)
+  S6 학생 자료(_학생자료/)가 git 에 들어감, 또는 .gitignore 에 _학생자료/ 줄이 없음
   S2 개인 식별 글자(git 이름·이메일, GitHub 아이디, --extra)   S4 나이스 학교 코드(0000000 같은 예시 제외)       T1 TOC 줄 형식(번호·들여쓰기·파일 이름)   T2 TOC 번호와 파일 이름 앞부분 불일치
   T3 README 첫 줄이 "# 책 제목" 이 아님
   E  tools/check_ebook.py 가 찾은 문제 (EPUB·PDF 오류·경고)
@@ -44,6 +45,7 @@ SAFE_EMAIL = re.compile(r"example|noreply|no-reply|xxx|trainee|\.invalid$|\.test
                         r"@users\.noreply\.github\.com$", re.I)
 PLACEHOLDER = re.compile(r"abcdef|xxxx|\.\.\.|(.)\1{5,}|0123456|123456", re.I)   # 설명용 가짜 값
 SCHOOL_CODE = re.compile(r"SD_SCHUL_CODE\s*[=:]\s*[\"']?(\d{7})")
+PRIVATE_DIR = "_학생자료"   # 학생 세특 자료(이름·학번·제출물). git·GitHub·위키독스에 올리지 않음
 TOC_LINE = re.compile(r"^(?P<indent> *)- \[(?P<num>\d{2}(?:-\d+)?)\. [^\]]+\]\(pages/(?P<file>[A-Za-z0-9-]+\.md)\)\s*$")
 
 errors: list[str] = []
@@ -106,6 +108,17 @@ def check_secrets(files: list[Path], tokens: list[str]) -> None:
             for m in SCHOOL_CODE.finditer(line):
                 if not PLACEHOLDER.search(m.group(1)) and len(set(m.group(1))) > 1:
                     err("S4", f"{rel}:{i}", "나이스 학교 코드 → 〈학교 코드〉")
+
+
+def check_private(files: list[Path]) -> None:
+    gi = ROOT / ".gitignore"
+    lines = gi.read_text(encoding="utf-8").split("\n") if gi.is_file() else []
+    if not any(ln.strip().strip("/") == PRIVATE_DIR for ln in lines):
+        err("S6", ".gitignore", f"{PRIVATE_DIR}/ 줄이 없음 → 학생 자료가 커밋될 수 있음")
+    for p in files:
+        rel = p.relative_to(ROOT).as_posix()
+        if rel.split("/", 1)[0] == PRIVATE_DIR:
+            err("S6", rel, "학생 자료가 git 에 들어감 → git rm --cached 로 빼고, 이미 커밋했으면 push 하지 말고 물어볼 것")
 
 
 def check_toc() -> None:
@@ -179,6 +192,7 @@ def main() -> int:
     ap.add_argument("--extra", action="append", default=[], help="더 숨길 글자 (여러 번 줄 수 있음)")
     a = ap.parse_args()
     files = published_files()
+    check_private(files)
     check_secrets(files, personal_tokens(a.extra))
     check_toc()
     check_ebook()
