@@ -9,7 +9,7 @@ __pycache__/
 *.xlsx
 *.xls
 *.csv
-# 옵시디언 보관함 설정(창 배치 등, 책과 무관)
+# 옵시디언 설정(일지 보관함은 저장소 밖 D:/seteuklog 로 옮김, 남은 설정이 실수로 들어오지 않게)
 .obsidian/
 .trash/
 # 학생 세특 자료(이름·학번·제출물·세특 문장): 절대 git 에 넣지 않음, check_publish S6 이 검사
