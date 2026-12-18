@@ -9,3 +9,6 @@ __pycache__/
 *.xlsx
 *.xls
 *.csv
+# 옵시디언 보관함 설정(창 배치 등, 책과 무관)
+.obsidian/
+.trash/
